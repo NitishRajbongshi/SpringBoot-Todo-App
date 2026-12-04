@@ -42,28 +42,67 @@ public class TaskService {
     }
 
     // Get all tasks
-    public List<Task> getAllTasks() {
-        return taskRepository.findAll();
+//    public List<Task> getAllTasks() {
+//        return taskRepository.findAll();
+//    }
+
+    public List<TaskResponse> getAllTasks() {
+        return taskRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
 
     // Get task by ID
-    public Optional<Task> getTaskById(Long id) {
-        return taskRepository.findById(id);
+//    public Optional<Task> getTaskById(Long id) {
+//        return taskRepository.findById(id);
+//    }
+
+    public TaskResponse getTaskById(Long id) {
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Task not found with ID: " + id
+                        ));
+        return convertToResponse(task);
     }
 
     // Create task
-    public Task createTask(Task task) {
-        return taskRepository.save(task);
+//    public Task createTask(Task task) {
+//        return taskRepository.save(task);
+//    }
+
+    public TaskResponse createTask(TaskRequest request) {
+        Task task = convertToEntity(request);
+        Task savedTask = taskRepository.save(task);
+        return convertToResponse(savedTask);
     }
 
     // update a task
-    public Task updateTask(Long id, Task updatedTask) {
+//    public Task updateTask(Long id, Task updatedTask) {
+//        Task existingTask = taskRepository.findById(id)
+//                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found!!"));
+//        existingTask.setTitle(updatedTask.getTitle());
+//        existingTask.setDescription(updatedTask.getDescription());
+//        existingTask.setCompleted(updatedTask.getCompleted());
+//        return taskRepository.save(existingTask);
+//    }
+
+    public TaskResponse updateTask(Long id, TaskRequest request) {
         Task existingTask = taskRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found!!"));
-        existingTask.setTitle(updatedTask.getTitle());
-        existingTask.setDescription(updatedTask.getDescription());
-        existingTask.setCompleted(updatedTask.getCompleted());
-        return taskRepository.save(existingTask);
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Task not found with ID: " + id
+                        ));
+        existingTask.setTitle(request.getTitle());
+        existingTask.setDescription(request.getDescription());
+        if (request.getCompleted() != null) {
+            existingTask.setCompleted(request.getCompleted());
+        }
+        Task updatedTask = taskRepository.save(existingTask);
+        return convertToResponse(updatedTask);
     }
 
     // delete a task
